@@ -106,12 +106,15 @@ def init_db() -> None:
             conn.executemany("INSERT INTO sources VALUES (?, ?, ?, ?)", SOURCES)
         if conn.execute("SELECT COUNT(*) FROM buildings").fetchone()[0] == 0:
             conn.executemany("INSERT INTO buildings VALUES (?, ?, ?, ?, ?, ?, ?, ?)", BUILDINGS)
-        conn.execute("DELETE FROM questions")
-        rows = []
-        for building_id, *_ in BUILDINGS:
-            items = QUESTIONS.get(building_id, DEFAULT_QUESTIONS)
-            rows.extend((building_id, i, *item) for i, item in enumerate(items))
-        conn.executemany("INSERT INTO questions (building_id, sort_order, question_zh, question_en, answer_zh, answer_en) VALUES (?, ?, ?, ?, ?, ?)", rows)
+        expected_question_count = sum(len(QUESTIONS.get(building_id, DEFAULT_QUESTIONS)) for building_id, *_ in BUILDINGS)
+        existing_question_count = conn.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
+        if existing_question_count != expected_question_count:
+            conn.execute("DELETE FROM questions")
+            rows = []
+            for building_id, *_ in BUILDINGS:
+                items = QUESTIONS.get(building_id, DEFAULT_QUESTIONS)
+                rows.extend((building_id, i, *item) for i, item in enumerate(items))
+            conn.executemany("INSERT INTO questions (building_id, sort_order, question_zh, question_en, answer_zh, answer_en) VALUES (?, ?, ?, ?, ?, ?)", rows)
         for building_id, _, _, _, image, source_id, *_ in BUILDINGS:
             conn.execute("UPDATE buildings SET image = ?, source_id = ? WHERE id = ?", (image, source_id, building_id))
         for source_id, title, scope, url in SOURCES:
