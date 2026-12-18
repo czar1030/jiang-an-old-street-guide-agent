@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>江岸老街 · 故事讲解智能体</title>
+  <meta name="description" content="面向江岸老街游客的中英文历史建筑问答与语音讲解工具" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1f2624;
+      --muted: #68716b;
+      --paper: #f4efe5;
+      --paper-deep: #e7dfcf;
+      --panel: #fbf8f0;
+      --moss: #445f50;
+      --moss-dark: #284137;
+      --vermilion: #a94b35;
+      --gold: #b28a4e;
+      --line: #d9cebc;
+      --shadow: 0 16px 40px rgba(48, 45, 35, .08);
+    }
+    body.dark {
+      --ink: #eee8da;
+      --muted: #b4b8ac;
+      --paper: #18231f;
+      --paper-deep: #26352e;
+      --panel: #22312a;
+      --moss: #78927d;
+      --moss-dark: #101916;
+      --vermilion: #d78368;
+      --gold: #cfad70;
+      --line: #42544a;
+      --shadow: 0 16px 40px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Space Grotesk", "Noto Sans SC", sans-serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .serif { font-family: "Noto Serif SC", serif; }
+    .app-shell { min-height: 100vh; }
+    .topbar { height: 78px; display: flex; align-items: center; justify-content: space-between; padding: 0 5vw; border-bottom: 1px solid var(--line); background: rgba(251,248,240,.94); position: sticky; top: 0; z-index: 10; }
+    .dark .topbar { background: rgba(24,35,31,.94); }
+    .dark .materials-trigger, .dark .hero-note, .dark .audio-btn, .dark .chat-audio { color:var(--ink); }
+    .dark .source-pill { color:var(--ink); }
+    .dark .source-link, .dark .sources-table a, .dark .material-item a { color:var(--gold); }
+    .brand { display:flex; align-items:center; gap: 12px; }
+    .brand-mark { width: 38px; height: 38px; background: var(--moss); color: var(--paper); display:grid; place-items:center; border-radius: 50%; font-family:"Noto Serif SC",serif; font-weight:700; font-size: 18px; }
+    .brand-copy { line-height: 1.05; }
+    .brand-copy strong { display:block; font-family:"Noto Serif SC",serif; font-size:17px; letter-spacing: 1px; }
+    .brand-copy span { color:var(--muted); font-size:11px; letter-spacing: 1.7px; text-transform:uppercase; }
+    .top-actions { display:flex; align-items:center; gap: 10px; }
+    .language-toggle { display:flex; padding: 3px; border:1px solid var(--line); border-radius: 999px; background:var(--paper-deep); }
+    .language-toggle button { border:0; background:transparent; color:var(--muted); border-radius:999px; padding: 6px 11px; font-size:12px; }
+    .language-toggle button.active { background:var(--moss); color:#fff; }
+    .theme-toggle { width:32px; height:32px; border:1px solid var(--line); background:var(--paper-deep); color:var(--moss-dark); border-radius:50%; font-size:16px; line-height:1; }
+    .dark .theme-toggle { color:var(--gold); }
+    .top-status { color: var(--moss-dark); font-size:12px; display:flex; align-items:center; gap:7px; }
+    .materials-trigger { border:0; padding:0; background:transparent; color:var(--moss-dark); font-size:12px; display:flex; align-items:center; gap:7px; }
+    .materials-trigger:hover { color:var(--vermilion); }
+    .dot { width:7px;height:7px;border-radius:50%;background:#6d8d64; box-shadow:0 0 0 4px rgba(109,141,100,.14); }
+
+    .hero { padding: 62px 5vw 42px; display:grid; grid-template-columns: 1.05fr .95fr; gap: 6vw; align-items:end; border-bottom:1px solid var(--line); }
+    .eyebrow { color:var(--vermilion); letter-spacing: 2.5px; text-transform:uppercase; font-size:11px; font-weight:600; }
+    h1 { font-size: clamp(38px, 5vw, 68px); line-height:1.04; margin: 15px 0 18px; letter-spacing: -1px; }
+    .hero-copy { max-width:600px; color:var(--muted); line-height:1.75; font-size:15px; }
+    .hero-note { border-left: 2px solid var(--gold); padding: 10px 0 10px 18px; margin-top: 26px; color:var(--moss-dark); font-family:"Noto Serif SC",serif; font-size:14px; line-height:1.8; }
+    .hero-art { min-height: 255px; background: var(--moss-dark); position:relative; overflow:hidden; border-radius: 4px; box-shadow: var(--shadow); padding: 28px; display:flex; align-items:end; }
+    .hero-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:saturate(.76) sepia(.12); }
+    .hero-art:after { content:""; position:absolute; inset:0; background:rgba(28,55,45,.25); pointer-events:none; }
+    .hero-art:before { content:""; position:absolute; inset:22px; border:1px solid rgba(228,213,184,.5); pointer-events:none; }
+    .hero-art:after { content:""; position:absolute; width: 190px; height:190px; border: 1px solid rgba(228,213,184,.3); border-radius:50%; right:-35px; top:-30px; }
+    .art-grid { display:none; position:absolute; inset: 50px 40px 32px; grid-template-columns:repeat(8,1fr); gap:10px; align-items:end; }
+    .art-grid i { display:block; background:var(--gold); opacity:.55; height:34%; border-radius: 2px 2px 0 0; position:relative; }
+    .art-grid i:nth-child(2n){height:55%;}.art-grid i:nth-child(3n){height:72%;background:#d8c39d}.art-grid i:nth-child(4n){height:43%;}
+    .art-grid i:before { content:""; position:absolute; width:14px;height:9px; border:1px solid var(--paper-deep); border-bottom:0; left:50%; top:12px; transform:translateX(-50%); opacity:.8; }
+    .art-caption { position:relative; z-index:1; color:#f7edda; max-width: 340px; }
+    .art-caption small { display:block; color:#d8c39d; letter-spacing:2px; font-size:10px; margin-bottom:7px; }
+    .art-caption strong { font: 600 23px/1.3 "Noto Serif SC",serif; }
+
+    .workspace { padding: 38px 5vw 80px; display:grid; grid-template-columns: minmax(0,1fr); }
+    .sidebar { position:sticky; top:110px; align-self:start; }
+    .side-label { font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:12px; }
+    .search { position:relative; margin-bottom: 26px; }
+    .search input { width:100%; border:1px solid var(--line); padding: 12px 38px 12px 14px; border-radius: 3px; background:var(--panel); color:var(--ink); outline:none; }
+    .search input:focus { border-color:var(--moss); box-shadow:0 0 0 3px rgba(68,95,80,.12); }
+    .search span { position:absolute; right:13px; top:11px; color:var(--muted); }
+    .view-toggle { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; background:var(--paper-deep); border:1px solid var(--line); margin-bottom:16px; }
+    .view-toggle button { border:0; background:transparent; color:var(--muted); padding:8px 5px; font-size:12px; }
+    .view-toggle button.active { background:var(--moss); color:#fff; }
+    .building-nav { display:flex; flex-direction:column; gap: 5px; }
+    .building-nav button { border:0; background:transparent; text-align:left; padding: 11px 12px; color:var(--muted); display:flex; align-items:center; gap: 12px; border-radius: 3px; }
+    .building-nav button:hover { background:rgba(231,223,207,.65); color:var(--ink); }
+    .building-nav button.active { background:var(--moss); color:#fff; }
+    .nav-no { width:23px; font-size:11px; font-weight:600; letter-spacing:1px; opacity:.8; }
+    .nav-name { font-family:"Noto Serif SC",serif; font-size:14px; }
+    .side-foot { border-top:1px solid var(--line); margin-top:28px; padding-top:18px; color:var(--muted); font-size:12px; line-height:1.7; }
+    .main-column { min-width:0; }
+    .agent-shell { background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:4px; overflow:hidden; }
+    .agent-head { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:18px 22px; background:var(--moss-dark); color:#f6eddd; }
+    .agent-head strong { display:block; font:600 18px "Noto Serif SC",serif; }
+    .agent-head span { display:block; margin-top:4px; color:#c6d4c8; font-size:11px; }
+    .agent-live { color:#f0d398 !important; font-size:11px !important; display:flex !important; align-items:center; gap:6px; margin:0 !important; white-space:nowrap; }
+    .agent-live .dot { background:#b8d58e; box-shadow:0 0 0 4px rgba(184,213,142,.13); }
+    .agent-messages { padding:22px; min-height:158px; max-height:370px; overflow:auto; display:flex; flex-direction:column; gap:12px; background:var(--paper); }
+    .chat-message { max-width:min(780px,86%); padding:12px 15px; border:1px solid var(--line); line-height:1.65; font:14px/1.65 "Noto Serif SC",serif; white-space:pre-wrap; }
+    .chat-message.agent { align-self:flex-start; background:var(--panel); }
+    .chat-message.user { align-self:flex-end; background:var(--paper-deep); border-color:var(--line); }
+    .chat-meta { display:block; color:var(--muted); font:10px "Space Grotesk",sans-serif; letter-spacing:1px; margin-bottom:5px; }
+    .chat-source-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:9px; border-top:1px solid var(--line); }
+    .chat-source-link { color:var(--vermilion); font:11px "Space Grotesk",sans-serif; text-decoration:underline; text-underline-offset:3px; }
+    .chat-audio { border:1px solid var(--moss); background:transparent; color:var(--moss-dark); padding:5px 8px; font-size:11px; }
+    .chat-audio:hover { background:var(--moss); color:#fff; }
+    .agent-buildings, .agent-prompts { padding:16px 22px 0; }
+    .agent-label { color:var(--muted); font-size:10px; letter-spacing:1.4px; text-transform:uppercase; margin-bottom:9px; }
+    .building-tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }
+    .building-tile { min-height:156px; border:1px solid var(--line); background:var(--paper); color:var(--ink); padding:0; text-align:left; display:flex; flex-direction:column; overflow:hidden; }
+    .building-tile:hover, .building-tile.active { border-color:var(--moss); box-shadow:0 0 0 2px rgba(68,95,80,.12); }
+    .building-tile-image { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; filter:saturate(.78) sepia(.08); opacity:.88; background:var(--paper-deep); }
+    .building-tile-meta { display:flex; align-items:flex-start; gap:8px; padding:9px 9px 10px; min-height:57px; }
+    .building-tile b { color:var(--vermilion); font-size:11px; letter-spacing:1px; flex:none; }
+    .building-tile span { font:12px/1.35 "Noto Serif SC",serif; }
+    .building-tile.active .building-tile-meta { background:var(--moss); color:#fff; }
+    .building-tile.active b { color:#f3d299; }
+    .building-tile.active .building-tile-image { opacity:1; filter:saturate(.88) sepia(.04); }
+    .prompt-row { display:flex; flex-wrap:wrap; gap:7px; }
+    .prompt-btn { border:1px solid var(--line); background:transparent; color:var(--ink); padding:8px 11px; font:12px "Noto Serif SC",serif; text-align:left; }
+    .prompt-btn:hover { border-color:var(--moss); background:var(--paper); }
+    .agent-composer { display:flex; gap:8px; padding:18px 22px 22px; margin-top:4px; }
+    .agent-composer input { flex:1; min-width:0; border:1px solid var(--line); background:var(--panel); padding:13px 14px; color:var(--ink); outline:none; }
+    .agent-composer input:focus { border-color:var(--moss); box-shadow:0 0 0 3px rgba(68,95,80,.12); }
+    .agent-composer button { border:1px solid var(--moss); background:var(--moss); color:#fff; padding:0 18px; font-size:12px; }
+    .agent-composer .mic-btn { background:transparent; color:var(--moss-dark); border-color:var(--line); padding:0 12px; display:inline-flex; align-items:center; gap:6px; }
+    .agent-composer .mic-btn:hover, .agent-composer .mic-btn.listening { border-color:var(--vermilion); color:var(--vermilion); background:var(--paper-deep); }
+    .agent-composer .mic-btn[disabled] { opacity:.5; cursor:not-allowed; }
+    .mic-glyph { position:relative; display:inline-block; width:9px; height:14px; border:1.5px solid currentColor; border-radius:6px; margin:0 3px 5px 1px; }
+    .mic-glyph:before { content:""; position:absolute; left:2.5px; bottom:-7px; width:2px; height:6px; background:currentColor; }
+    .mic-glyph:after { content:""; position:absolute; left:-4px; bottom:-5px; width:14px; height:8px; border:1.5px solid currentColor; border-top:0; border-radius:0 0 9px 9px; }
+    .dark .agent-composer .mic-btn { color:var(--ink); }
+    .agent-composer button span { margin-left:7px; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:16px; margin-bottom: 21px; }
+    .section-kicker { color:var(--vermilion); font-size:11px; letter-spacing:1.8px; text-transform:uppercase; }
+    h2 { margin:5px 0 0; font: 600 27px/1.25 "Noto Serif SC",serif; }
+    .count { color:var(--muted); font-size:12px; white-space:nowrap; }
+    .building-card { display:none; position:relative; isolation:isolate; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:4px; overflow:hidden; }
+    .building-card.has-building-image::before { content:""; position:absolute; inset:-12px; z-index:0; background-image:var(--building-image); background-size:cover; background-position:center; filter:blur(3px) saturate(.72) sepia(.05); opacity:.34; transform:scale(1.03); pointer-events:none; }
+    .building-card.has-building-image::after { content:""; position:absolute; inset:0; z-index:0; background:rgba(251,248,240,.56); pointer-events:none; }
+    .dark .building-card.has-building-image::after { background:rgba(16,25,22,.62); }
+    .building-card > * { position:relative; z-index:1; }
+    .building-summary { padding: 24px 26px; display:grid; grid-template-columns: minmax(0,1fr) 220px; gap: 26px; align-items:start; border-bottom:1px solid var(--line); }
+    .building-title { display:flex; gap:13px; align-items:start; }
+    .building-index { width:33px; height:33px; border:1px solid var(--gold); color:var(--vermilion); display:grid; place-items:center; font-size:12px; flex:none; }
+    .building-title h3 { margin:0; font: 600 24px/1.25 "Noto Serif SC",serif; }
+    .building-title p { margin:6px 0 0; color:var(--muted); font-size:12px; }
+    .verified { color:var(--moss); font-size:11px; display:inline-flex; align-items:center; gap:5px; margin-top:17px; }
+    .verified b { width:6px;height:6px;background:var(--moss);border-radius:50%; }
+    .building-photo { width:220px; height:180px; border:1px solid var(--line); background:#d9cbb1; position:relative; overflow:hidden; }
+    .building-photo.no-image { display:grid; place-items:center; background:var(--paper-deep); }
+    .building-photo.no-image:before { content:"暂无已核实实景图"; position:static; border:0; background:transparent; color:var(--muted); font:12px "Noto Serif SC",serif; }
+    .building-photo img { width:100%; height:100%; object-fit:cover; filter:saturate(.82) sepia(.08); display:block; }
+    .building-photo img[src=""] { display:none; }
+    .building-photo:after { content:""; position:absolute; inset:0; border:8px solid rgba(244,239,229,.35); pointer-events:none; }
+    .photo-caption { position:absolute; left:10px; bottom:8px; background:rgba(31,38,36,.78); color:#fff; font-size:10px; padding:4px 7px; z-index:1; }
+    .answer-area { padding: 22px 26px 26px; }
+    .answer-label { color:var(--muted); font-size:11px; letter-spacing:1.5px; text-transform:uppercase; margin-bottom: 10px; }
+    .answer-text { font: 500 18px/1.7 "Noto Serif SC",serif; max-width: 760px; }
+    .answer-text em { color:var(--vermilion); font-style:normal; }
+    .source-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:18px; }
+    .source-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 9px; background:var(--paper-deep); color:var(--moss-dark); font-size:11px; border-radius:2px; }
+    .source-pill:before { content:"◈"; color:var(--gold); }
+    .source-link { color:var(--vermilion); font-size:11px; text-decoration:underline; text-underline-offset:3px; }
+    .audio-btn { margin-left:auto; border:1px solid var(--moss); background:transparent; color:var(--moss-dark); padding:8px 12px; border-radius:2px; font-size:12px; display:inline-flex; align-items:center; gap:7px; }
+    .audio-btn:hover, .audio-btn.playing { background:var(--moss); color:#fff; }
+    .questions { margin-top: 28px; }
+    .question-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap: 9px; }
+    .question { border:1px solid var(--line); background:transparent; padding:13px 15px; text-align:left; color:var(--ink); font: 14px/1.5 "Noto Serif SC",serif; display:flex; justify-content:space-between; gap:12px; }
+    .question:hover { border-color:var(--moss); background:var(--panel); }
+    .question span { color:var(--vermilion); }
+    .gallery { display:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
+    .gallery.active { display:grid; }
+    .gallery-item { border:1px solid var(--line); background:var(--panel); padding:0; text-align:left; overflow:hidden; }
+    .gallery-item:hover { border-color:var(--moss); }
+    .gallery-item img { display:block; width:100%; height:92px; object-fit:cover; filter:saturate(.82) sepia(.08); }
+    .gallery-item strong { display:block; padding:8px 9px 10px; color:var(--ink); font:500 12px "Noto Serif SC",serif; }
+    .gallery-item small { display:block; padding:0 9px 9px; color:var(--muted); font-size:10px; }
+    .gallery-item.no-image img { display:none; }
+    .gallery-item.no-image:before { content:"暂无已核实实景图"; display:grid; place-items:center; height:92px; color:var(--muted); background:var(--paper-deep); font-size:11px; }
+    .modal { position:fixed; inset:0; display:none; place-items:center; background:rgba(18,28,23,.72); z-index:40; padding:24px; }
+    .modal.open { display:grid; }
+    .modal-card { max-width:min(920px,94vw); max-height:90vh; background:var(--panel); padding:12px; position:relative; }
+    .modal-card img { display:block; max-width:100%; max-height:78vh; object-fit:contain; }
+    .modal-card figcaption { color:var(--ink); font:500 14px "Noto Serif SC",serif; padding:10px 2px 0; }
+    .modal-close { position:absolute; right:10px; top:8px; border:0; background:rgba(31,38,36,.72); color:#fff; width:28px; height:28px; font-size:18px; }
+    .empty { display:none; background:var(--panel); border:1px solid var(--line); padding:30px; color:var(--muted); text-align:center; }
+    .sources-panel { margin-top:34px; border-top:2px solid var(--moss); padding-top:23px; }
+    .sources-disclosure { border:1px solid var(--line); background:var(--panel); }
+    .sources-disclosure > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 15px; cursor:pointer; color:var(--moss-dark); font:500 12px "Noto Serif SC",serif; }
+    .sources-disclosure > summary::-webkit-details-marker { display:none; }
+    .sources-disclosure > summary:after { content:"＋"; color:var(--vermilion); font:18px/1 "Space Grotesk",sans-serif; }
+    .sources-disclosure[open] > summary:after { content:"－"; }
+    .dark .sources-disclosure > summary { color:var(--ink); }
+    .sources-table-wrap { overflow-x:auto; border-top:1px solid var(--line); }
+    .sources-table { width:100%; min-width:680px; border-collapse:collapse; font-size:12px; background:transparent; }
+    .sources-table th,.sources-table td { padding:13px 15px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    .sources-table th { color:var(--muted); font-size:10px; letter-spacing:1px; text-transform:uppercase; font-weight:500; }
+    .sources-table tr:last-child td { border-bottom:0; }
+    .source-id { color:var(--vermilion); font-weight:600; }
+    .sources-table a { color:var(--moss-dark); text-decoration:underline; text-underline-offset:3px; }
+    .demo-strip { margin-top:38px; padding:18px 20px; background:var(--moss-dark); color:#f5ecdc; display:flex; align-items:center; justify-content:space-between; gap:18px; border-radius:3px; }
+    .demo-strip strong { font:500 16px "Noto Serif SC",serif; }
+    .demo-strip p { margin:4px 0 0; color:#ced8c9; font-size:12px; }
+    .demo-badge { color:#f3d299; border:1px solid rgba(243,210,153,.55); padding:7px 10px; font-size:11px; white-space:nowrap; }
+    .toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%, 18px); opacity:0; pointer-events:none; background:var(--ink); color:#fff; padding:11px 15px; border-radius:3px; font-size:12px; transition:.22s ease; z-index:30; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .materials-drawer { position:fixed; top:0; right:0; bottom:0; width:min(460px,92vw); background:var(--panel); border-left:1px solid var(--line); box-shadow:-18px 0 44px rgba(19,28,23,.2); transform:translateX(102%); transition:transform .24s ease; z-index:45; display:flex; flex-direction:column; }
+    .materials-drawer.open { transform:translateX(0); }
+    .materials-drawer-head { display:flex; justify-content:space-between; align-items:start; gap:15px; padding:22px; border-bottom:1px solid var(--line); background:var(--moss-dark); color:#f6eddd; }
+    .materials-drawer-head strong { font:600 18px "Noto Serif SC",serif; }
+    .materials-drawer-head p { margin:6px 0 0; color:#c6d4c8; font-size:11px; line-height:1.6; }
+    .materials-close { border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff; width:28px; height:28px; font-size:18px; }
+    .materials-list { padding:18px 22px 28px; overflow:auto; }
+    .material-building { border-bottom:1px solid var(--line); padding:0 0 15px; margin-bottom:15px; }
+    .material-building:last-child { border-bottom:0; }
+    .material-building h3 { margin:0 0 9px; font:600 15px "Noto Serif SC",serif; color:var(--ink); }
+    .material-item { display:grid; grid-template-columns:34px 1fr; gap:8px; padding:8px 0; }
+    .material-item b { color:var(--vermilion); font:11px "Space Grotesk",sans-serif; }
+    .material-item strong { display:block; color:var(--ink); font:500 12px/1.4 "Noto Serif SC",serif; }
+    .material-item span { display:block; margin-top:2px; color:var(--muted); font-size:10px; line-height:1.5; }
+    .material-item a { display:inline-block; margin-top:3px; color:var(--moss-dark); font-size:10px; text-decoration:underline; text-underline-offset:2px; }
+    .dark .materials-drawer { box-shadow:-18px 0 44px rgba(0,0,0,.42); }
+    @media (max-width: 900px) { .hero { grid-template-columns:1fr; gap:28px; } .workspace { grid-template-columns:1fr; } .sidebar { position:static; } .building-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .side-foot { display:none; } .building-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+    @media (max-width: 620px) { .topbar { height:auto; min-height:70px; padding:10px 16px; align-items:flex-start; gap:7px; } .brand { gap:8px; min-width:0; } .brand-mark { width:34px; height:34px; font-size:16px; } .brand-copy strong { font-size:15px; } .brand-copy span { font-size:8px; letter-spacing:1px; white-space:nowrap; } .top-actions { gap:6px; } .materials-trigger { font-size:10px; gap:4px; line-height:1.15; } .materials-trigger .dot { width:5px; height:5px; flex:none; } .language-toggle button { padding:6px 9px; } .top-status { display:none; } .hero { padding:42px 5vw 30px; } h1 { font-size:36px; letter-spacing:0; } h2 { font-size:23px; } .hero-art { min-height:205px; } .building-summary { grid-template-columns:1fr; padding:20px 18px; gap:18px; } .building-title h3 { font-size:21px; } .building-photo { width:100%; height:200px; } .answer-area { padding:19px 18px 21px; } .answer-text { font-size:16px; line-height:1.75; } .source-row { align-items:flex-start; gap:9px; } .source-pill { max-width:100%; white-space:normal; line-height:1.45; } .audio-btn { margin-left:0; } .section-head { align-items:flex-start; flex-direction:column; gap:7px; margin-bottom:15px; } .count { white-space:normal; } .agent-head { align-items:flex-start; padding:16px; } .agent-messages { padding:16px; } .agent-buildings, .agent-prompts { padding-left:16px; padding-right:16px; } .agent-composer { padding:14px 16px 18px; } .agent-composer button { padding:0 13px; } .agent-composer .mic-btn { padding:0 9px; } .building-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .building-tile { min-height:145px; } .building-tile-meta { padding:8px; } .building-tile span { font-size:11px; } .sources-disclosure > summary { padding:12px 13px; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">岸</div><div class="brand-copy"><strong>江岸老街</strong><span>STORIES OF OLD HANKOU</span></div></div>
+      <div class="top-actions"><button class="materials-trigger" id="materialsToggle" aria-label="打开资料库"><i class="dot"></i><span id="materialLabel">资料库 · 10 处</span></button><div class="language-toggle" aria-label="选择语言"><button class="active" data-lang="zh">中文</button><button data-lang="en">EN</button></div><button class="theme-toggle" id="themeToggle" aria-label="切换夜间模式" title="切换夜间模式">☾</button></div>
+    </header>
+    <main>
+      <section class="hero">
+        <div><div class="eyebrow">江岸区 · 文化创意与内容</div><h1 class="serif">把一栋老房子，<br><span style="color:var(--vermilion)">讲成一个故事。</span></h1><p class="hero-copy">面向游客的现场讲解智能体。选择一栋建筑，问它的年代、用途和人物，答案只来自公开地方志、文物保护公告与政府公开资料。</p><div class="hero-note">“先看见，再求证。每一个故事，都留下出处。”</div></div>
+        <div class="hero-art" id="heroArt"><div class="art-caption"><small>HAN KOU · RIVERFRONT ARCHIVE</small><strong>十栋老建筑<br>一条可核验的街区记忆</strong></div></div>
+      </section>
+      <section class="workspace">
+        <div class="main-column"><div class="section-head"><div><div class="section-kicker">智能体对话 · GUIDE AGENT</div><h2 id="sectionTitle">江岸老街故事讲解智能体</h2></div><div class="count" id="count">01 / 10</div></div><section class="agent-shell"><div class="agent-head"><div><strong>江岸老街故事讲解智能体</strong><span>基于公开史料回答 · 不确定内容会明确说明</span></div><span class="agent-live"><i class="dot"></i>在线</span></div><div class="agent-buildings"><div class="agent-label">选择建筑后开始对话 · SELECT A BUILDING</div><div class="building-tiles" id="buildingTiles"></div></div><div class="agent-prompts"><div class="agent-label">游客常问 · QUICK PROMPTS</div><div class="prompt-row" id="quickPrompts"></div></div><form class="agent-composer" id="chatForm"><input id="chatInput" autocomplete="off" placeholder="问问这栋老房子的年代、用途、人物或出处…"><button class="mic-btn" id="micBtn" type="button" aria-label="语音输入" title="语音输入"><span class="mic-glyph" aria-hidden="true"></span><span>语音</span></button><button type="submit">发送 <span>↗</span></button></form><div class="agent-messages" id="chatMessages"></div></section><article class="building-card" id="buildingCard"></article><section class="sources-panel"><div class="section-head"><div><div class="section-kicker">出处清单 · SOURCES</div><h2>每条史实都能追溯</h2></div><div class="count" id="sourceCount">公开资料 · 40 条关联材料</div></div><details class="sources-disclosure" id="sourcesDisclosure"><summary><span id="sourcesToggleLabel">展开出处清单</span></summary><div class="sources-table-wrap"><table class="sources-table"><thead><tr><th style="width:70px">编号</th><th>来源</th><th>覆盖内容</th><th>公开链接</th></tr></thead><tbody id="sourceTable"></tbody></table></div></details></section><div class="demo-strip"><div><strong>现场演示模式</strong><p>选择建筑、点击常问或直接输入问题，智能体会在对话区持续回答。</p></div><div class="demo-badge">5 MIN DEMO READY</div></div></div>
+      </section>
+    </main>
+  </div>
+  <div class="modal" id="imageModal" role="dialog" aria-modal="true" aria-label="建筑实景图"><figure class="modal-card"><button class="modal-close" id="modalClose" aria-label="关闭">×</button><img id="modalImage" alt="建筑实景图"><figcaption id="modalCaption"></figcaption></figure></div><aside class="materials-drawer" id="materialsDrawer" aria-label="资料库"><div class="materials-drawer-head"><div><strong>资料库</strong><p>按建筑整理的公开权威资料入口，包含政府、文博机构、地方志和公共媒体来源。</p></div><button class="materials-close" id="materialsClose" aria-label="关闭资料库">×</button></div><div class="materials-list" id="materialsList"></div></aside><div class="toast" id="toast"></div>
+  <script>
+    let buildings = [], sources = {}, current = 0, lang = 'zh', activeAnswer = null, voices = [], currentAudio = null, speechRequest = 0;
+    const card = document.getElementById('buildingCard');
+    const count = document.getElementById('count');
+    const title = document.getElementById('sectionTitle');
+    const messages = document.getElementById('chatMessages');
+    const tiles = document.getElementById('buildingTiles');
+    const prompts = document.getElementById('quickPrompts');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const toast = document.getElementById('toast');
+    const modal = document.getElementById('imageModal');
+    const api = async (path, options = {}) => { const response = await fetch(path, {headers:{'Content-Type':'application/json'}, ...options}); if (!response.ok) throw new Error(`API ${response.status}`); return response.json(); };
+    const chatHistory = [];
+    function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(window.__toast); window.__toast=setTimeout(()=>toast.classList.remove('show'),2200); }
+    function appendMessage(text, role='agent'){ chatHistory.push({text, role}); messages.insertAdjacentHTML('beforeend', `<div class="chat-message ${role}"><span class="chat-meta">${role==='agent' ? (lang==='en'?'GUIDE AGENT':'讲解智能体') : (lang==='en'?'YOU':'游客')}</span>${escapeHtml(text)}</div>`); messages.scrollTop=messages.scrollHeight; }
+    function appendAgentAnswer(text){ const b=buildings[current], s=sources[b.source]; chatHistory.push({text, role:'agent'}); messages.insertAdjacentHTML('beforeend', `<div class="chat-message agent"><span class="chat-meta">${isEn()?'GUIDE AGENT':'讲解智能体'}</span>${escapeHtml(text)}<div class="chat-source-row"><a class="chat-source-link" href="${s.url}" target="_blank" rel="noreferrer">${isEn()?'View public source ↗':'查看公开来源 ↗'}</a><button class="chat-audio" data-speak="${escapeHtml(text)}">${isEn()?'Guide narration':'导游讲解'}</button></div></div>`); const audioButton=messages.lastElementChild?.querySelector('.chat-audio'); messages.querySelectorAll('.chat-audio').forEach(button=>button.onclick=()=>speak(button.dataset.speak,button)); messages.scrollTop=messages.scrollHeight; if(audioButton) speak(text,audioButton); }
+    function escapeHtml(value){ return String(value).replace(/[&<>'"]/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch])); }
+    function selectBuilding(id){ const next=buildings.findIndex(b=>b.id===id); if(next<0) return; current=next; activeAnswer=null; messages.innerHTML=''; chatHistory.length=0; render(); }
+    function renderTiles(){ tiles.innerHTML=buildings.map((b,index)=>`<button class="building-tile ${index===current?'active':''}" data-id="${b.id}" aria-label="${escapeHtml(isEn()?b.en_name:b.name)}"><img class="building-tile-image" src="${b.image}" alt="${escapeHtml(b.name)}实景图" loading="lazy" onerror="this.style.visibility='hidden'"><span class="building-tile-meta"><b>${b.id}</b><span>${isEn()?escapeHtml(b.en_name):escapeHtml(b.name)}</span></span></button>`).join(''); tiles.querySelectorAll('button').forEach(btn=>btn.onclick=()=>selectBuilding(btn.dataset.id)); }
+    function renderPrompts(){ const b=buildings[current]; if(!b) return; const qs=b.questions.slice(0,4); prompts.innerHTML=qs.map(q=>`<button class="prompt-btn" data-q="${q.id}">${isEn()?escapeHtml(q.en):escapeHtml(q.zh)}</button>`).join(''); prompts.querySelectorAll('button').forEach(btn=>btn.onclick=()=>ask(btn.dataset.q)); }
+    function renderSources(){ document.getElementById('sourceTable').innerHTML=Object.values(sources).map(s=>`<tr><td class="source-id">${s.id.toUpperCase()}</td><td>${escapeHtml(s.title)}</td><td>${escapeHtml(s.scope)}</td><td><a href="${s.url}" target="_blank" rel="noreferrer">打开来源 ↗</a></td></tr>`).join(''); }
+    function renderMaterials(){ const list=document.getElementById('materialsList'); list.innerHTML=buildings.map(b=>`<section class="material-building"><h3>${escapeHtml(b.id)} · ${escapeHtml(isEn()?b.en_name:b.name)}</h3>${(b.materials||[]).map((m,index)=>`<div class="material-item"><b>M${index+1}</b><div><strong>${escapeHtml(m.title)}</strong><span>${escapeHtml(m.scope)}</span><a href="${m.url}" target="_blank" rel="noreferrer">${isEn()?'Open source entry ↗':'打开权威来源 ↗'}</a></div></div>`).join('')}</section>`).join(''); }
+    function renderHero(){ const b=buildings[0]; if(!b) return; document.getElementById('heroArt').innerHTML=`<img src="${b.image}" alt="${escapeHtml(b.name)}实景图"><div class="art-caption"><small>HAN KOU · ${escapeHtml(b.name)}</small><strong>十栋老建筑<br>一条可核验的街区记忆</strong></div>`; }
+    function updateSourcesLabel(){ const label=document.getElementById('sourcesToggleLabel'); const disclosure=document.getElementById('sourcesDisclosure'); if(label&&disclosure) label.textContent=isEn()?(disclosure.open?'COLLAPSE SOURCES':'EXPAND SOURCES'):(disclosure.open?'收起出处清单':'展开出处清单'); }
+    function render(){ if(!buildings.length) return; const b=buildings[current], s=sources[b.source], en=isEn(); count.textContent=`${b.id} / ${buildings.length}`; title.textContent=en?b.en_name:b.name; document.getElementById('materialLabel').textContent=en?'SOURCE LIBRARY · 10 SITES':'资料库 · 10 处'; document.getElementById('sourceCount').textContent=en?'PUBLIC SOURCES · 40 LINKED MATERIALS':'公开资料 · 40 条关联材料'; updateSourcesLabel(); const labels=document.querySelectorAll('.agent-label'); if(labels[0]) labels[0].textContent=en?'SELECT A BUILDING':'选择建筑后开始对话 · SELECT A BUILDING'; if(labels[1]) labels[1].textContent=en?'QUICK QUESTIONS':'游客常问 · QUICK PROMPTS'; chatInput.placeholder=en?'Ask about this building’s history, use, people or sources…':'问问这栋老房子的年代、用途、人物或出处…'; renderTiles(); renderPrompts(); renderMaterials(); const answer=en?b.answer_en:b.answer_zh; const imageMarkup=b.image?`<img src="${b.image}" alt="${escapeHtml(b.name)}" onerror="this.closest('.building-photo').classList.add('no-image');this.remove()">`:''; card.classList.toggle('has-building-image', Boolean(b.image)); card.style.setProperty('--building-image', b.image ? `url("${b.image}")` : 'none'); card.innerHTML=`<div class="building-summary"><div><div class="building-title"><div class="building-index">${b.id}</div><div><h3 class="serif">${en?escapeHtml(b.en_name):escapeHtml(b.name)}</h3><p>${escapeHtml(b.district)}</p></div></div><div class="verified"><b></b>${en?'Cited public source':'已核验公开来源'} · ${escapeHtml(s.title.split(' · ')[0])}</div></div><div class="building-photo ${b.image?'':'no-image'}">${imageMarkup}<span class="photo-caption">${escapeHtml(b.name)}</span></div></div><div class="answer-area"><div class="answer-label">${en?'CURATED ANSWER':'讲解摘要 · CURATED ANSWER'}</div><div class="answer-text">${escapeHtml(answer)}</div><div class="source-row"><span class="source-pill">${b.source.toUpperCase()} · ${escapeHtml(s.scope)}</span><a class="source-link" href="${s.url}" target="_blank" rel="noreferrer">${en?'View public source ↗':'查看公开来源 ↗'}</a><button class="audio-btn" id="audioBtn">◉ <span>${en?'Guide narration':'导游讲解'}</span></button></div></div>`; const audioButton=document.getElementById('audioBtn'); audioButton.onclick=()=>speak(answer,audioButton); }
+    async function ask(questionId){ const b=buildings[current]; const q=b.questions.find(item=>String(item.id)===String(questionId)); if(q) appendMessage(isEn()?q.en:q.zh,'user'); try { const result=await api('/api/ask',{method:'POST',body:JSON.stringify({building_id:b.id,question_id:Number(questionId),lang})}); appendAgentAnswer(result.answer); } catch(e){ appendMessage(lang==='en'?'The source service is temporarily unavailable.':'问答服务暂时不可用，请检查后端服务。','agent'); } }
+    function detectBuildingInMessage(text){ const aliases={'八七会议':'01','八七会址':'01','八路军办事处':'02','武汉办事处':'02','宋庆龄旧居':'03','宋庆龄故居':'03','新四军军部':'04','美国领事馆':'05','怡和洋行':'06','东正教堂':'07','咸安坊':'08','平和打包厂':'09','巴公房子':'10'}; const match=buildings.find(b=>text.includes(b.name)||text.toLowerCase().includes(b.en_name.toLowerCase())); if(match) return match; const id=Object.entries(aliases).find(([alias])=>text.includes(alias))?.[1]; return buildings.find(b=>b.id===id); }
+    async function sendMessage(message){ const text=message.trim(); if(!text) return; appendMessage(text,'user'); chatInput.value=''; const hinted=detectBuildingInMessage(text); if(hinted){ const target=buildings.findIndex(item=>item.id===hinted.id); if(target>=0 && target!==current){ current=target; activeAnswer=null; render(); } if(/在哪|位置|地址|怎么去|where|location|address/i.test(text)){ const answer=isEn()?`This site is located in ${hinted.district}. Please confirm the exact entrance and current access information on the cited page or on-site notice.`:`这处建筑位于${hinted.district}。具体入口和当前开放信息，请以对应来源页面及现场公告为准。`; appendAgentAnswer(answer); return; } } const b=buildings[current]; try { const result=await api('/api/chat',{method:'POST',body:JSON.stringify({building_id:hinted?.id || b?.id || '',message:text,lang})}); if(result.building_id){ const target=buildings.findIndex(item=>item.id===result.building_id); if(target>=0 && target!==current){ current=target; activeAnswer=null; render(); } } if(result.answer) appendAgentAnswer(result.answer); } catch(e){ appendMessage(lang==='en'?'The guide is temporarily offline.':'智能体暂时无法连接资料库，请稍后再试。','agent'); } }
+    let speechRecognizer = null;
+    function setupVoiceInput(){ const button=document.getElementById('micBtn'); const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition; if(!button) return; if(!Recognition){ button.disabled=true; button.title=isEn()?'Speech input is unavailable in this browser':'当前浏览器不支持语音输入'; return; } speechRecognizer=new Recognition(); speechRecognizer.continuous=false; speechRecognizer.interimResults=true; speechRecognizer.onstart=()=>{ button.classList.add('listening'); button.setAttribute('aria-label',isEn()?'Listening':'正在听取'); }; speechRecognizer.onresult=(event)=>{ chatInput.value=Array.from(event.results).map(result=>result[0].transcript).join(''); }; speechRecognizer.onerror=()=>showToast(isEn()?'Speech input was unavailable.':'语音输入暂时不可用，请检查麦克风权限。'); speechRecognizer.onend=()=>{ button.classList.remove('listening'); button.setAttribute('aria-label',isEn()?'Voice input':'语音输入'); }; button.onclick=()=>{ try { speechRecognizer.lang=isEn()?'en-US':'zh-CN'; speechRecognizer.start(); } catch(error){ showToast(isEn()?'Please try voice input again.':'请稍候再试一次语音输入。'); } }; }
+    function isEn(){ return lang==='en'; }
+    function chooseVoice(){ const wanted=isEn()?/^en(-US|[-_])/i:/^zh(-CN|[-_])/i; const candidates=voices.filter(v=>wanted.test(v.lang)); const female=candidates.find(v=>/Xiaoxiao|Xiaoyi|Xiaohan|Huihui|Jenny|Aria|Samantha|female|女|Natural|Neural/i.test(v.name) && !/male|男|Yunxi|Yunyang|Yunjian/i.test(v.name)); return female || candidates.find(v=>!/male|男|Yunxi|Yunyang|Yunjian/i.test(v.name)) || candidates[0]; }
+    function speakWithBrowser(text, button){ if(!('speechSynthesis' in window)){showToast('在线真人感语音暂时不可用');return;} window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=isEn()?'en-US':'zh-CN'; u.voice=chooseVoice() || null; u.rate=isEn() ? .92 : .88; u.pitch=isEn()?1.02:1.08; u.volume=1; u.onstart=()=>button?.classList.add('playing'); u.onend=()=>button?.classList.remove('playing'); window.speechSynthesis.speak(u); }
+    async function speak(text, button){ const token=++speechRequest; if(currentAudio){ currentAudio.onended=null; currentAudio.onerror=null; currentAudio.pause(); currentAudio.src=''; currentAudio=null; } document.querySelectorAll('.audio-btn,.chat-audio').forEach(item=>item.classList.remove('playing')); button?.classList.add('playing'); try { const response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang})}); if(!response.ok) throw new Error('speech service unavailable'); const blob=await response.blob(); if(token!==speechRequest) return; const url=URL.createObjectURL(blob); const audio=new Audio(url); currentAudio=audio; audio.onended=()=>{ button?.classList.remove('playing'); URL.revokeObjectURL(url); currentAudio=null; }; audio.onerror=()=>{ button?.classList.remove('playing'); URL.revokeObjectURL(url); currentAudio=null; speakWithBrowser(text,button); }; await audio.play(); } catch(error){ button?.classList.remove('playing'); if(token===speechRequest) speakWithBrowser(text,button); } }
+    function setTheme(theme){ document.body.classList.toggle('dark',theme==='dark'); const button=document.getElementById('themeToggle'); if(button){ button.textContent=theme==='dark'?'☀':'☾'; button.setAttribute('aria-label',theme==='dark'?'切换日间模式':'切换夜间模式'); button.title=theme==='dark'?'切换日间模式':'切换夜间模式'; } localStorage.setItem('jiang-theme',theme); }
+    document.getElementById('themeToggle').onclick=()=>setTheme(document.body.classList.contains('dark')?'light':'dark');
+    setTheme(localStorage.getItem('jiang-theme') || 'light');
+    document.querySelectorAll('[data-lang]').forEach(btn=>btn.onclick=()=>{ lang=btn.dataset.lang; activeAnswer=null; document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('active',x===btn)); messages.innerHTML=''; chatHistory.length=0; appendMessage(lang==='en'?'Welcome. Select a building below and ask about its documented history.':'你好，我是江岸老街讲解智能体。请先选择下方建筑，再直接提问它的历史。'); render(); });
+    chatForm.onsubmit=(event)=>{ event.preventDefault(); sendMessage(chatInput.value); };
+    const materialsDrawer=document.getElementById('materialsDrawer');
+    document.getElementById('materialsToggle').onclick=()=>materialsDrawer.classList.toggle('open');
+    document.getElementById('materialsClose').onclick=()=>materialsDrawer.classList.remove('open');
+    document.getElementById('sourcesDisclosure').addEventListener('toggle',updateSourcesLabel);
+    document.getElementById('modalClose').onclick=()=>modal.classList.remove('open'); modal.onclick=(e)=>{if(e.target===modal)modal.classList.remove('open');};
+    document.addEventListener('click',(e)=>{ const photo=e.target.closest('.building-photo img'); if(photo&&photo.src){ document.getElementById('modalImage').src=photo.src; document.getElementById('modalCaption').textContent=photo.alt; modal.classList.add('open'); }});
+    voices=window.speechSynthesis?.getVoices?.() || []; window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{ voices=window.speechSynthesis.getVoices(); });
+    async function boot(){ try { const [buildingRows, sourceRows] = await Promise.all([api('/api/buildings'), api('/api/sources')]); buildings=buildingRows; sourceRows.forEach(s=>sources[s.id]=s); setupVoiceInput(); renderSources(); renderHero(); appendMessage('你好，我是江岸老街讲解智能体。请先选择下方一栋建筑，再直接提问它的历史。'); render(); } catch(e){ card.innerHTML='<div class="answer-area"><div class="answer-text">后端服务尚未启动。请运行 <code>python server.py</code> 后刷新页面。</div></div>'; showToast('无法连接后端 API'); } }
+    boot();
+  </script>
+</body>
+</html>
