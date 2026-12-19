@@ -32,3 +32,19 @@ python server.py
 首屏使用八七会议会址的真实实景图。图片来源与状态见 `图片来源清单.md`。宋庆龄汉口旧居和汉口东正教堂均已补入对应公开实景图，页面保留来源页面链接。
 
 语音由后端 `/api/speech` 在线生成 MP3。服务不可用时，页面才回退到浏览器系统语音。
+
+## 模型、引用与链接
+
+- 中文导游语音使用 Microsoft Edge Neural TTS 的 `zh-CN-XiaoxiaoNeural`，英文导游语音使用 `en-US-AriaNeural`。项目通过 `edge-tts` 调用在线语音服务，模型名称与调用方式见 `server.py` 的 `VOICE_MAP` 和 `synthesize_speech`。
+- 语音转文字使用浏览器 Web Speech API 的 `SpeechRecognition` / `webkitSpeechRecognition`，需要浏览器支持并授权麦克风。
+- 历史事实引用了武汉市人民政府、八七会议会址纪念馆、中国共产党新闻网、中央党史和文献研究院、湖北广播电视台长江云、国际在线湖北、中国青年报、长江网、央广网等公开页面。
+- 26 条来源的标题、覆盖范围和完整 URL 见 [`出处清单.md`](出处清单.md)。每栋建筑对应的 4 条资料入口由后端 `MATERIAL_SOURCE_IDS` 返回，页面中的“查看公开来源”会跳转到该建筑对应的来源页面。
+- 10 栋建筑实景图的原始 URL、站点和核验状态见 [`图片来源清单.md`](图片来源清单.md)。页面不会生成或使用 AI 建筑图。
+
+代表性公开链接：
+
+- [八七会议会址纪念馆](https://www.192787.cn/)
+- [中国共产党新闻网：八七会议纪念资料](https://www.12371.cn/2021/08/07/VIDE1628336880883826.shtml)
+- [中央党史和文献研究院：党史上的重要会议](https://www.dswxyjy.org.cn/n1/2022/1109/c448623-32562044.html)
+- [武汉市人民政府：巴公房子复活记](https://www.wuhan.gov.cn/sy/whyw/202205/t20220525_1976737.shtml)
+- [湖北广播电视台长江云：走近新晋国保文物](https://news.hbtv.com.cn/p/1747713.html)
